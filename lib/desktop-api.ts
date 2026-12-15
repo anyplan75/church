@@ -52,6 +52,10 @@ export type DesktopApi = {
   readLibraryTxt?: (slot: string, fileName: string) => Promise<Uint8Array | null>;
   writeLibraryTxt?: (slot: string, fileName: string, text: string) => Promise<boolean>;
   pickLibraryFolder?: (slot: string) => Promise<DesktopFolderView>;
+  /** Electron safeStorage 기반 암호 저장(세션 등). 없으면 웹 localStorage 폴백. */
+  secureGet?: (key: string) => Promise<string | null>;
+  secureSet?: (key: string, value: string) => Promise<boolean>;
+  secureRemove?: (key: string) => Promise<boolean>;
   onLines: (handler: (payload: DesktopLinesPayload) => void) => () => void;
   onPeers: (handler: (peers: DesktopPeer[]) => void) => () => void;
   onOutputStatus: (handler: (status: { clients: number; host: string; port: number; authRequired?: boolean }) => void) => () => void;

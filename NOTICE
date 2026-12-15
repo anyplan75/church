@@ -1,0 +1,17 @@
+은혜로운 예배 (church) — 서드파티 고지
+
+이 제품은 아래 오픈소스 구성 요소를 포함하거나 빌드에 사용합니다.
+비밀 값·성경/가사 전문은 이 고지에 포함되지 않습니다.
+
+jszip (https://github.com/Stuk/jszip)
+  License: MIT OR GPL-3.0-or-later
+  선택: 이 프로젝트는 MIT로 사용합니다.
+
+cfb (https://github.com/SheetJS/js-cfb)
+  License: Apache-2.0
+
+그 외 주요 직접 의존성(MIT 등 허용 라이선스):
+  next, react, react-dom, electron, electron-builder, ws,
+  @capacitor/core, @capacitor/ios, mammoth, pako, unpdf, bonjour-service
+
+설치 프로그램(Windows NSIS) 안내에 요약본이 있습니다: desktop/license.txt

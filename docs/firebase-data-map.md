@@ -29,7 +29,7 @@
 | --- | --- |
 | 값 | 문자열 (슈퍼관리자 Firebase `uid`) |
 | 읽기 | 로그인한 사용자 |
-| 쓰기 | `anyplan@me.com`만, 값 = 본인 `uid`, 최초 1회 또는 동일 uid |
+| 쓰기 | Custom Claim `platformAdmin` 또는 부트스트랩 이메일(`anyplan@me.com`), 값 = 본인 `uid`, 최초 1회 또는 동일 uid |
 
 ### 2.2 `church/churchIndex/{churchId}`
 
@@ -45,7 +45,7 @@
 | `lat` | 숫자(선택, 위도 −90~90) |
 | `lng` | 숫자(선택, 경도 −180~180) |
 
-읽기·쓰기: 슈퍼관리자(`anyplan@me.com` 또는 `platform/adminUid`)만.  
+읽기·쓰기: 슈퍼관리자(`platform/adminUid` · claim `platformAdmin` · 이메일 폴백)만.  
 주소·좌표는 플랫폼「주변 교회 찾기」·「교회 정보 수정」또는 설정(`/settings`)에서 채운다. 예전 교회는 좌표가 없을 수 있다.
 
 ### 2.3 `church/accounts/{uid}`

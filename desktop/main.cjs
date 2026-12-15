@@ -1,7 +1,7 @@
 "use strict";
 
 const path = require("path");
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } = require("electron");
 const { createOutputServer, privateAddresses, DEFAULT_PORT } = require("./output-server.cjs");
 const { createAdvertiser, createBrowser } = require("./discovery.cjs");
 const { createStaticServer } = require("./static-server.cjs");
@@ -75,7 +75,8 @@ function createWindow() {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      // preload는 contextBridge·ipcRenderer만 씀. 회귀: 라이브러리 폴더 선택·LAN IPC·세션 암호 저장.
+      sandbox: true,
     },
   });
 
@@ -150,6 +151,9 @@ function bindIpc() {
     store.setLibraryFolder(key, result.filePaths[0]);
     return store.libraryFolderView(key);
   });
+  ipcMain.handle("desktop:secureGet", (_event, key) => store.secureGet(key, safeStorage));
+  ipcMain.handle("desktop:secureSet", (_event, key, value) => store.secureSet(key, value, safeStorage));
+  ipcMain.handle("desktop:secureRemove", (_event, key) => store.secureRemove(key));
 }
 
 async function startOutputSide() {

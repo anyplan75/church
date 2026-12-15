@@ -140,6 +140,59 @@ function writeLibraryTxt(slot, fileName, text) {
   return library.writeTxtFile(folders[key] || "", fileName, text);
 }
 
+function secureFilePath(key) {
+  const safe = String(key || "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 64);
+  if (!safe) throw new Error("empty secure key");
+  return path.join(app.getPath("userData"), `eunhye-secure-${safe}.bin`);
+}
+
+/** Electron safeStorage로 세션 등 민감 문자열을 암호화해 저장한다. */
+function secureGet(key, safeStorageApi) {
+  try {
+    const file = secureFilePath(key);
+    if (!fs.existsSync(file)) return null;
+    const buf = fs.readFileSync(file);
+    if (!buf.length) return null;
+    if (safeStorageApi?.isEncryptionAvailable?.()) {
+      return safeStorageApi.decryptString(buf);
+    }
+    return buf.toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
+function secureSet(key, value, safeStorageApi) {
+  const text = typeof value === "string" ? value : "";
+  const file = secureFilePath(key);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (!text) {
+    try {
+      fs.unlinkSync(file);
+    } catch {
+      /* ignore */
+    }
+    return true;
+  }
+  if (safeStorageApi?.isEncryptionAvailable?.()) {
+    fs.writeFileSync(file, safeStorageApi.encryptString(text));
+  } else {
+    fs.writeFileSync(file, text, "utf8");
+  }
+  return true;
+}
+
+function secureRemove(key) {
+  try {
+    fs.unlinkSync(secureFilePath(key));
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
+
 module.exports = {
   getOutputHost,
   setOutputHost,
@@ -158,4 +211,7 @@ module.exports = {
   readLibraryTxt,
   writeLibraryTxt,
   ensureLibraryMigrated,
+  secureGet,
+  secureSet,
+  secureRemove,
 };

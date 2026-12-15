@@ -3,3 +3,22 @@
 이 프로그램의 저작권 고지와 사용 제한 문구는 앱 안의 안내를 따릅니다.
 찬송·찬양·성경 본문 전문을 자동으로 넣거나 화면에 내는 기능은 없습니다.
 허가된 짧은 문구와 직접 확인한 본문만 화면에 넣을 수 있습니다.
+
+---
+서드파티 라이선스 요약 (NOTICE)
+
+직접 의존성은 대부분 MIT / Apache-2.0 / BSD 계열입니다.
+AGPL·SSPL 직접 의존성은 없습니다.
+
+jszip — MIT OR GPL-3.0-or-later
+  이 배포물은 MIT 라이선스로 사용합니다(GPL 의무 없음).
+
+cfb — Apache-2.0
+  NOTICE·저작권 고지를 유지합니다.
+
+next, react, react-dom, electron, electron-builder, ws,
+@capacitor/core, @capacitor/ios, mammoth, pako, unpdf, bonjour-service 등
+  — 각 패키지의 MIT(또는 동등 허용) 라이선스를 따릅니다.
+
+라이선스 전문은 각 패키지 저장소·npm 페이지를 참고하세요.
+자세한 목록은 저장소 루트 NOTICE 파일을 봅니다.
