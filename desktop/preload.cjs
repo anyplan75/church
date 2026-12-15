@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld("eunhyeDesktop", {
   isDesktop: true,
   getOutputHost: () => ipcRenderer.invoke("desktop:getOutputHost"),
   setOutputHost: (host) => ipcRenderer.invoke("desktop:setOutputHost", host),
+  getLanAuthToken: () => ipcRenderer.invoke("desktop:getLanAuthToken"),
+  setLanAuthToken: (token) => ipcRenderer.invoke("desktop:setLanAuthToken", token),
   listPeers: () => ipcRenderer.invoke("desktop:listPeers"),
   refreshPeers: () => ipcRenderer.invoke("desktop:refreshPeers"),
   localAddresses: () => ipcRenderer.invoke("desktop:localAddresses"),

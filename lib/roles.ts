@@ -177,20 +177,25 @@ export const WEB_OUTPUT_ORIGIN = "https://eunhye-church-app.surge.sh";
 
 export type ServiceLink = { href: string; label: string };
 
-/** 크롬 폴백 송출 주소. from=조작 PC IP 이면 포트 18765로 수신만 한다. */
-export function chromeOutputUrl(id: string, mode: "main" | "overlay", from = ""): string {
+/** 크롬 폴백 송출 주소. from=조작 PC IP 이면 포트 18765로 수신만 한다. lan=페어링 코드. */
+export function chromeOutputUrl(id: string, mode: "main" | "overlay", from = "", lanToken = ""): string {
   const params = new URLSearchParams({ mode });
   const lan = String(from ?? "").trim();
   if (/^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(lan)) {
     params.set("from", lan);
   }
+  const token = String(lanToken ?? "")
+    .trim()
+    .slice(0, 64)
+    .replace(/[^A-Za-z0-9_-]/g, "");
+  if (token) params.set("lan", token);
   return `${WEB_OUTPUT_ORIGIN}/services/${id}/output/?${params.toString()}`;
 }
 
-export function chromeOutputLinks(id: string, from = ""): ServiceLink[] {
+export function chromeOutputLinks(id: string, from = "", lanToken = ""): ServiceLink[] {
   return [
-    { href: chromeOutputUrl(id, "main", from), label: "크롬용 메인" },
-    { href: chromeOutputUrl(id, "overlay", from), label: "크롬용 오버레이" },
+    { href: chromeOutputUrl(id, "main", from, lanToken), label: "크롬용 메인" },
+    { href: chromeOutputUrl(id, "overlay", from, lanToken), label: "크롬용 오버레이" },
   ];
 }
 

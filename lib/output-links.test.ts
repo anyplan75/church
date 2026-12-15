@@ -14,6 +14,8 @@ describe("자막 링크", () => {
     assert.equal(links[1]?.href, `${WEB_OUTPUT_ORIGIN}/services/${id}/output/?mode=overlay&from=192.168.0.10`);
     assert.equal(chromeOutputUrl(id, "main"), `${WEB_OUTPUT_ORIGIN}/services/${id}/output/?mode=main`);
     assert.equal(chromeOutputUrl(id, "overlay", "not-an-ip").includes("from="), false);
+    const paired = chromeOutputUrl(id, "main", "192.168.0.10", "pair_Ab12");
+    assert.equal(paired.includes("lan=pair_Ab12"), true);
   });
 
   it("오버레이와 메인을 크롬과 로컬로 나눈다", () => {

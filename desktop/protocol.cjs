@@ -3,6 +3,7 @@
 const DEFAULT_PORT = 18765;
 const SERVICE_TYPE = "eunhye-worship";
 const MAX_LINE = 80;
+const AUTH_TIMEOUT_MS = 5_000;
 
 function cueLines(lines) {
   if (!Array.isArray(lines)) return [];
@@ -11,6 +12,13 @@ function cueLines(lines) {
     .filter(Boolean)
     .slice(0, 2)
     .map((line) => line.slice(0, MAX_LINE));
+}
+
+function cleanToken(value) {
+  return String(value ?? "")
+    .trim()
+    .slice(0, 64)
+    .replace(/[^A-Za-z0-9_-]/g, "");
 }
 
 function parseMessage(raw) {
@@ -22,13 +30,18 @@ function parseMessage(raw) {
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const type = typeof data.type === "string" ? data.type : "";
-  if (type === "ping" || type === "pong" || type === "ready") {
+  if (type === "ping" || type === "pong" || type === "ready" || type === "need_auth" || type === "auth_ok" || type === "auth_fail") {
     return { type };
+  }
+  if (type === "auth") {
+    const token = cleanToken(data.token);
+    return token ? { type, token } : null;
   }
   if (type === "hello") {
     const role = data.role === "operator" || data.role === "output" ? data.role : "";
     const name = String(data.name ?? "").trim().slice(0, 80);
-    return role ? { type, role, name } : null;
+    const token = cleanToken(data.token);
+    return role ? { type, role, name, token: token || undefined } : null;
   }
   if (type === "lines" || (!type && Array.isArray(data.lines))) {
     const serviceId = String(data.serviceId ?? "").trim().slice(0, 80);
@@ -51,10 +64,17 @@ function linesPayload(serviceId, lines, seq = 0, style) {
   return JSON.stringify(body);
 }
 
+function authPayload(token) {
+  return JSON.stringify({ type: "auth", token: cleanToken(token) });
+}
+
 module.exports = {
   DEFAULT_PORT,
   SERVICE_TYPE,
+  AUTH_TIMEOUT_MS,
   cueLines,
+  cleanToken,
   parseMessage,
   linesPayload,
+  authPayload,
 };

@@ -1,9 +1,11 @@
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { app } = require("electron");
 const { cleanHost } = require("./host.cjs");
+const { cleanToken } = require("./protocol.cjs");
 const library = require("./library-folders.cjs");
 
 let migratedLibrary = false;
@@ -56,6 +58,30 @@ function setOutputHost(value) {
   else delete current.outputHost;
   writeStore(current);
   return host;
+}
+
+/** LAN 송출 페어링 코드(공유 비밀). 없으면 만들고 저장한다. */
+function ensureLanAuthToken() {
+  const current = readStore();
+  const existing = cleanToken(current.lanAuthToken);
+  if (existing) return existing;
+  const created = cleanToken(crypto.randomBytes(6).toString("base64url"));
+  current.lanAuthToken = created;
+  writeStore(current);
+  return created;
+}
+
+function getLanAuthToken() {
+  return ensureLanAuthToken();
+}
+
+function setLanAuthToken(value) {
+  const token = cleanToken(value);
+  const current = readStore();
+  if (token) current.lanAuthToken = token;
+  else delete current.lanAuthToken;
+  writeStore(current);
+  return token || ensureLanAuthToken();
 }
 
 function getDisplayMode() {
@@ -117,6 +143,9 @@ function writeLibraryTxt(slot, fileName, text) {
 module.exports = {
   getOutputHost,
   setOutputHost,
+  getLanAuthToken,
+  setLanAuthToken,
+  ensureLanAuthToken,
   getDisplayMode,
   setDisplayMode,
   readStore,
