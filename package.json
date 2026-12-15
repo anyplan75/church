@@ -23,6 +23,7 @@
     "desktop:pack:mac:current": "npm run desktop:build-web && electron-builder --config desktop/builder.json --mac dmg zip",
     "desktop:pack:linux": "npm run desktop:build-web && electron-builder --config desktop/builder.json --linux",
     "desktop:dir": "npm run desktop:build-web && electron-builder --config desktop/builder.json --dir",
+    "check:deploy": "node scripts/check-desktop-env.mjs && node scripts/check-desktop-env.mjs --after-export",
     "mobile:build-web": "node scripts/check-desktop-env.mjs && node scripts/run-static-export.mjs && node scripts/ensure-capacitor-out.mjs",
     "mobile:sync": "npm run mobile:build-web && npx cap sync ios && node scripts/strip-capacitor-server-url.mjs && node scripts/inject-eunhye-app-id.mjs ios/App/App/public org.eunhye.worship.operator && node scripts/verify-capacitor-public.mjs operator",
     "mobile:ios": "npm run mobile:sync && npx cap open ios",

@@ -132,6 +132,19 @@ export function stopOperatorLink() {
   stopOperator();
 }
 
+/** 로그아웃·세션 만료 시 송출 큐·예배 기억만 지운다. 송출 IP·이 컴퓨터 주소는 남긴다. */
+export function clearLocalOutputCaches() {
+  stopOperator();
+  latest = { serviceId: "", lines: [], seq: 0 };
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(OPERATOR_LINES_KEY);
+    localStorage.removeItem(OPERATOR_SERVICE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 function rememberOperatorService(serviceId: string) {
   operatorService = serviceId;
   writeStored(OPERATOR_SERVICE_KEY, serviceId);

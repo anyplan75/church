@@ -28,7 +28,12 @@ export function Projector({ initial, mode = "main" }: { initial: LiveView; mode?
     }
     if (isDesktopApp()) return;
 
-    const from = cleanHost(new URLSearchParams(window.location.search).get("from"));
+    const params = new URLSearchParams(window.location.search);
+    const from = cleanHost(params.get("from"));
+    const lanToken = String(params.get("lan") || "")
+      .trim()
+      .slice(0, 64)
+      .replace(/[^A-Za-z0-9_-]/g, "");
     if (from) {
       setLink("waiting");
       return startLanViewer(
@@ -43,6 +48,7 @@ export function Projector({ initial, mode = "main" }: { initial: LiveView; mode?
           else if (status === "error") setLink("retry");
           else setLink("waiting");
         },
+        lanToken,
       );
     }
 

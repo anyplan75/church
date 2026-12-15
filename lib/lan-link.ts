@@ -3,6 +3,7 @@ import { cleanHost } from "./output-host";
 import { desktopApi, type DesktopLinesPayload } from "./desktop-api";
 
 export const LAN_OUTPUT_PORT = 18765;
+export const LAN_AUTH_TOKEN_KEY = "church-lan-auth-token";
 
 type LanStatus = "idle" | "connecting" | "direct" | "error";
 
@@ -10,6 +11,7 @@ type Style = DesktopLinesPayload["style"];
 
 let socket: WebSocket | null = null;
 let host = "";
+let authToken = "";
 let status: LanStatus = "idle";
 let latest = { serviceId: "", lines: [] as string[], seq: 0, style: undefined as Style };
 let reconnectTimer = 0;
@@ -34,6 +36,68 @@ export function subscribeLanStatus(listener: (value: LanStatus) => void): () => 
   };
 }
 
+export function cleanLanAuthToken(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .slice(0, 64)
+    .replace(/[^A-Za-z0-9_-]/g, "");
+}
+
+export function rememberLanAuthToken(value: unknown): string {
+  const next = cleanLanAuthToken(value);
+  authToken = next;
+  if (typeof localStorage !== "undefined") {
+    try {
+      if (next) localStorage.setItem(LAN_AUTH_TOKEN_KEY, next);
+      else localStorage.removeItem(LAN_AUTH_TOKEN_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+  const api = desktopApi();
+  if (api?.setLanAuthToken && next) void api.setLanAuthToken(next);
+  return next;
+}
+
+export async function restoreLanAuthToken(preferred?: unknown): Promise<string> {
+  const fromArg = cleanLanAuthToken(preferred);
+  if (fromArg) {
+    authToken = fromArg;
+    return fromArg;
+  }
+  const api = desktopApi();
+  if (api?.getLanAuthToken) {
+    const fromDesktop = cleanLanAuthToken(await api.getLanAuthToken());
+    if (fromDesktop) {
+      authToken = fromDesktop;
+      if (typeof localStorage !== "undefined") {
+        try {
+          localStorage.setItem(LAN_AUTH_TOKEN_KEY, fromDesktop);
+        } catch {
+          /* ignore */
+        }
+      }
+      return fromDesktop;
+    }
+  }
+  if (typeof localStorage !== "undefined") {
+    try {
+      const stored = cleanLanAuthToken(localStorage.getItem(LAN_AUTH_TOKEN_KEY));
+      if (stored) {
+        authToken = stored;
+        return stored;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return authToken;
+}
+
+export function currentLanAuthToken(): string {
+  return cleanLanAuthToken(authToken);
+}
+
 export function rememberLanHost(value: unknown): string {
   const next = cleanHost(value);
   host = next;
@@ -49,6 +113,7 @@ export async function restoreLanHost(settingsHost?: unknown): Promise<string> {
   const fromDesktop = api ? cleanHost(await api.getOutputHost()) : "";
   const next = cleanHost(settingsHost) || fromDesktop || host;
   host = next;
+  await restoreLanAuthToken();
   if (next) ensureLanSocket();
   return next;
 }
@@ -78,6 +143,7 @@ export function startLanViewer(
   targetHost: string,
   onLines: (lines: string[], style?: Style) => void,
   onStatus?: (status: LanStatus) => void,
+  token?: string,
 ): () => void {
   const target = cleanHost(targetHost);
   if (!target || typeof WebSocket === "undefined") {
@@ -88,6 +154,7 @@ export function startLanViewer(
   let socket: WebSocket | null = null;
   let timer = 0;
   let gen = 0;
+  const viewerToken = cleanLanAuthToken(token);
 
   function report(next: LanStatus) {
     onStatus?.(next);
@@ -101,9 +168,11 @@ export function startLanViewer(
     socket = next;
     next.onopen = () => {
       if (stop || round !== gen || socket !== next) return;
-      report("direct");
       try {
-        next.send(JSON.stringify({ type: "hello", role: "output", name: "chrome" }));
+        if (viewerToken) {
+          next.send(JSON.stringify({ type: "auth", token: viewerToken }));
+        }
+        next.send(JSON.stringify({ type: "hello", role: "output", name: "chrome", token: viewerToken || undefined }));
       } catch {
         /* 다음 재연결에서 다시 시도 */
       }
@@ -112,7 +181,28 @@ export function startLanViewer(
       if (stop || round !== gen || socket !== next) return;
       const message = readLanMessage(event.data);
       if (!message) return;
-      if (message.type === "ready") {
+      if (message.type === "need_auth") {
+        if (viewerToken) {
+          try {
+            next.send(JSON.stringify({ type: "auth", token: viewerToken }));
+          } catch {
+            /* ignore */
+          }
+        } else {
+          report("error");
+        }
+        return;
+      }
+      if (message.type === "auth_fail") {
+        report("error");
+        try {
+          next.close();
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      if (message.type === "auth_ok" || message.type === "ready") {
         report("direct");
         return;
       }
@@ -165,7 +255,18 @@ function readLanMessage(raw: unknown): { type: string; lines: string[]; style?: 
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const record = data as { type?: unknown; lines?: unknown; style?: unknown };
   const type = typeof record.type === "string" ? record.type : Array.isArray(record.lines) ? "lines" : "";
-  if (type === "ready" || type === "ping" || type === "pong" || type === "hello") return { type, lines: [] };
+  if (
+    type === "ready" ||
+    type === "ping" ||
+    type === "pong" ||
+    type === "hello" ||
+    type === "need_auth" ||
+    type === "auth_ok" ||
+    type === "auth_fail" ||
+    type === "auth"
+  ) {
+    return { type, lines: [] };
+  }
   if (type !== "lines" || !Array.isArray(record.lines)) return null;
   const style = record.style && typeof record.style === "object" ? (record.style as Style) : undefined;
   return { type: "lines", lines: cueLines(record.lines.map((line) => String(line))), style };
@@ -185,12 +286,35 @@ function ensureLanSocket() {
   socket = next;
   next.onopen = () => {
     if (gen !== generation || socket !== next) return;
-    setStatus("direct");
-    sendLatest(true);
+    void sendAuth(next).then((ok) => {
+      if (gen !== generation || socket !== next) return;
+      if (!ok) {
+        setStatus("error");
+        try {
+          next.close();
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      setStatus("direct");
+      sendLatest(true);
+    });
   };
-  next.onmessage = () => {
+  next.onmessage = (event) => {
     if (gen !== generation || socket !== next) return;
-    if (status !== "direct") setStatus("direct");
+    const message = readLanMessage(event.data);
+    if (message?.type === "need_auth") {
+      void sendAuth(next);
+      return;
+    }
+    if (message?.type === "auth_fail") {
+      setStatus("error");
+      return;
+    }
+    if (status !== "direct" && (message?.type === "auth_ok" || message?.type === "ready" || message?.type === "lines")) {
+      setStatus("direct");
+    }
   };
   next.onerror = () => {
     if (gen !== generation || socket !== next) return;
@@ -202,6 +326,17 @@ function ensureLanSocket() {
     setStatus(host ? "error" : "idle");
     scheduleReconnect();
   };
+}
+
+async function sendAuth(target: WebSocket): Promise<boolean> {
+  const token = cleanLanAuthToken(authToken) || (await restoreLanAuthToken());
+  if (!token) return false;
+  try {
+    target.send(JSON.stringify({ type: "auth", token }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function scheduleReconnect() {

@@ -37,10 +37,12 @@ export type DesktopApi = {
   mode: () => Promise<{ app: "operator" | "output"; display: "main" | "overlay"; port: number }>;
   getOutputHost: () => Promise<string>;
   setOutputHost: (host: string) => Promise<string>;
+  getLanAuthToken?: () => Promise<string>;
+  setLanAuthToken?: (token: string) => Promise<string>;
   listPeers: () => Promise<DesktopPeer[]>;
   refreshPeers: () => Promise<DesktopPeer[]>;
   localAddresses: () => Promise<string[]>;
-  outputStatus: () => Promise<{ clients: number; host: string; port: number }>;
+  outputStatus: () => Promise<{ clients: number; host: string; port: number; authRequired?: boolean }>;
   pushLines?: (payload: DesktopLinesPayload) => Promise<boolean>;
   getLibraryFolders?: () => Promise<DesktopLibraryFolders>;
   setLibraryFolder?: (slot: string, folderPath: string) => Promise<DesktopLibraryFolders>;
@@ -52,7 +54,7 @@ export type DesktopApi = {
   pickLibraryFolder?: (slot: string) => Promise<DesktopFolderView>;
   onLines: (handler: (payload: DesktopLinesPayload) => void) => () => void;
   onPeers: (handler: (peers: DesktopPeer[]) => void) => () => void;
-  onOutputStatus: (handler: (status: { clients: number; host: string; port: number }) => void) => () => void;
+  onOutputStatus: (handler: (status: { clients: number; host: string; port: number; authRequired?: boolean }) => void) => () => void;
 };
 
 declare global {

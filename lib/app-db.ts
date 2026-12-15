@@ -999,9 +999,16 @@ function clearSession() {
   accounts = [];
   churches = [];
   files = new Map();
-  if (typeof localStorage === "undefined") return;
-  localStorage.removeItem(SESSION_KEY);
-  // church-output-host 와 church-this-computer 는 로그인과 따로 둡니다.
+  if (typeof localStorage !== "undefined") {
+    localStorage.removeItem(SESSION_KEY);
+    // church-output-host 와 church-this-computer 는 로그인과 따로 둡니다.
+  }
+  // 송출 큐·예배 기억 등 세션에 묶인 로컬 캐시만 지운다(순환 import 방지: 동적 로드).
+  void import("./output-link")
+    .then((mod) => {
+      mod.clearLocalOutputCaches();
+    })
+    .catch(() => undefined);
 }
 
 function encodePath(name: string): string {

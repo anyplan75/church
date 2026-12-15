@@ -28,7 +28,8 @@ let browser = null;
 let staticServer = null;
 let appBase = "";
 let peers = [];
-let outputStatus = { clients: 0, host: "", port: DEFAULT_PORT };
+let outputStatus = { clients: 0, host: "", port: DEFAULT_PORT, authRequired: true };
+let lanAuthToken = "";
 
 function resolveMode(argv) {
   const arg = argv.find((item) => item.startsWith("--mode="));
@@ -107,6 +108,14 @@ function bindIpc() {
   }));
   ipcMain.handle("desktop:getOutputHost", () => store.getOutputHost());
   ipcMain.handle("desktop:setOutputHost", (_event, host) => store.setOutputHost(host));
+  ipcMain.handle("desktop:getLanAuthToken", () => {
+    lanAuthToken = store.getLanAuthToken();
+    return lanAuthToken;
+  });
+  ipcMain.handle("desktop:setLanAuthToken", (_event, token) => {
+    lanAuthToken = store.setLanAuthToken(token);
+    return lanAuthToken;
+  });
   ipcMain.handle("desktop:listPeers", () => peers);
   ipcMain.handle("desktop:refreshPeers", () => {
     browser?.start();
@@ -144,8 +153,10 @@ function bindIpc() {
 }
 
 async function startOutputSide() {
+  lanAuthToken = store.ensureLanAuthToken();
   outputServer = createOutputServer({
     port: DEFAULT_PORT,
+    authToken: lanAuthToken,
     onLines: (payload) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send("desktop:lines", payload);
@@ -163,6 +174,7 @@ async function startOutputSide() {
     clients: 0,
     host: outputServer.preferredHost(),
     port: DEFAULT_PORT,
+    authRequired: true,
   };
   advertiser = createAdvertiser({ port: DEFAULT_PORT, name: `은혜로운 예배 송출` });
   advertiser.start();
@@ -171,8 +183,10 @@ async function startOutputSide() {
 /** 조작 앱도 18765를 열어 크롬 폴백이 같은 프로토콜로 받게 한다. mDNS 광고는 하지 않는다. */
 async function startOperatorPublisher() {
   try {
+    lanAuthToken = store.ensureLanAuthToken();
     outputServer = createOutputServer({
       port: DEFAULT_PORT,
+      authToken: lanAuthToken,
       onStatus: (status) => {
         outputStatus = status;
         if (mainWindow && !mainWindow.isDestroyed()) {
@@ -185,6 +199,7 @@ async function startOperatorPublisher() {
       clients: 0,
       host: outputServer.preferredHost(),
       port: DEFAULT_PORT,
+      authRequired: true,
     };
   } catch (error) {
     outputServer = null;

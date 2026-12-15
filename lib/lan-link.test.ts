@@ -7,8 +7,17 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const protocol = require("../desktop/protocol.cjs") as {
   cueLines: (lines: unknown) => string[];
-  parseMessage: (raw: unknown) => { type: string; lines?: string[]; serviceId?: string; seq?: number } | null;
+  parseMessage: (raw: unknown) => {
+    type: string;
+    lines?: string[];
+    serviceId?: string;
+    seq?: number;
+    token?: string;
+    role?: string;
+  } | null;
   linesPayload: (serviceId: string, lines: string[], seq?: number) => string;
+  authPayload: (token: string) => string;
+  cleanToken: (value: unknown) => string;
   DEFAULT_PORT: number;
 };
 
@@ -30,6 +39,16 @@ describe("desktop protocol", () => {
     assert.equal(protocol.DEFAULT_PORT, 18765);
   });
 
+  it("parses auth and hello tokens", () => {
+    const auth = protocol.parseMessage(protocol.authPayload("Ab_12-xy"));
+    assert.equal(auth?.type, "auth");
+    assert.equal(auth?.token, "Ab_12-xy");
+    const hello = protocol.parseMessage(JSON.stringify({ type: "hello", role: "output", name: "chrome", token: "pair1" }));
+    assert.equal(hello?.type, "hello");
+    assert.equal(hello?.token, "pair1");
+    assert.equal(protocol.cleanToken(" bad!token "), "badtoken");
+  });
+
   it("ships electron entry files", () => {
     const root = path.join(process.cwd(), "desktop");
     for (const name of ["main.cjs", "preload.cjs", "output-server.cjs", "discovery.cjs", "after-pack.cjs", "builder.json", "library-folders.cjs", "store.cjs"]) {
@@ -37,8 +56,12 @@ describe("desktop protocol", () => {
     }
     const store = readFileSync(path.join(root, "store.cjs"), "utf8");
     assert.match(store, /libraryFolders|getLibraryFolders/);
+    assert.match(store, /lanAuthToken|ensureLanAuthToken/);
     const preload = readFileSync(path.join(root, "preload.cjs"), "utf8");
     assert.match(preload, /pickLibraryFolder/);
+    assert.match(preload, /getLanAuthToken/);
+    const server = readFileSync(path.join(root, "output-server.cjs"), "utf8");
+    assert.match(server, /need_auth|authToken|timingSafeEqual/);
   });
 
   it("ships mac launchers for operator output overlay", () => {

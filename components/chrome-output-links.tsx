@@ -18,6 +18,7 @@ export function ChromeOutputLinks({
   const { db } = useChurch();
   const [id, setId] = useState(serviceId);
   const [from, setFrom] = useState("");
+  const [lanToken, setLanToken] = useState("");
   const [copied, setCopied] = useState("");
 
   useEffect(() => {
@@ -41,7 +42,11 @@ export function ChromeOutputLinks({
       if (api) {
         const addresses = await api.localAddresses();
         const first = addresses.find((item) => isPrivateIpv4(item)) || addresses[0] || "";
-        if (!stop) setFrom(first);
+        const token = api.getLanAuthToken ? await api.getLanAuthToken() : "";
+        if (!stop) {
+          setFrom(first);
+          setLanToken(String(token || "").trim());
+        }
         return;
       }
       if (isDesktopApp()) return;
@@ -62,13 +67,14 @@ export function ChromeOutputLinks({
     );
   }
 
-  const links = chromeOutputLinks(id, from);
+  const links = chromeOutputLinks(id, from, lanToken);
 
   return (
     <div className="space-y-2" data-chrome-output-links="1">
       <p className="text-sm text-muted">
         송출 앱이 없으면 크롬으로 아래 링크를 엽니다. 메뉴 없이 받을 준비만 하고, 조작 쪽이 포트 18765로 보낸 두 줄을 받습니다.
         {from ? ` · 조작 PC ${from}` : ""}
+        {lanToken ? " · 링크에 페어링 코드 포함" : ""}
       </p>
       <div className="flex flex-wrap gap-2">
         {links.map((link) => (

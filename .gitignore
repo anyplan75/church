@@ -23,6 +23,7 @@ build/
 *.ipa
 *.xcarchive
 mirror-out/
+.api-stash-during-export/
 backups/
 *.exe
 *.AppImage
