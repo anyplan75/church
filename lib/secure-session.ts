@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-Eunhye-Proprietary
+// Copyright (c) 2026 은혜로운 예배
+
 import { desktopApi } from "./desktop-api";
 
 /** 웹(브라우저·Capacitor)은 localStorage 폴백. Electron은 safeStorage 암호문. */

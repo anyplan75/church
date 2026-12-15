@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-Eunhye-Proprietary
+// Copyright (c) 2026 은혜로운 예배
+
 import { NextResponse } from "next/server";
 import { geocodeAddressOnServer, ServerGeocodeError } from "@/lib/geocode-server";
 
