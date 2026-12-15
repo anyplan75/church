@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-Eunhye-Proprietary
+// Copyright (c) 2026 은혜로운 예배
 "use strict";
 
 const crypto = require("crypto");

@@ -156,7 +156,12 @@ export default function SettingsPage() {
 
       <AccountPanel accounts={accounts} currentId={user.id} error={query.accountError} saved={query.accountSaved} errorAccount={query.account} />
 
-      <p className="mt-8 text-center text-xs text-muted">은혜로운 예배</p>
+      <p className="mt-8 text-center text-xs text-muted">
+        은혜로운 예배 ·{" "}
+        <a className="underline underline-offset-2" href="/licenses">
+          라이선스·오픈소스 고지
+        </a>
+      </p>
     </div>
   );
 }

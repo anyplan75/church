@@ -2,6 +2,7 @@
 
 이 제품은 아래 오픈소스 구성 요소를 포함하거나 빌드에 사용합니다.
 비밀 값·성경/가사 전문은 이 고지에 포함되지 않습니다.
+앱 안 화면: /licenses (내용은 lib/third-party-notice.ts 와 동일 요약)
 
 jszip (https://github.com/Stuk/jszip)
   License: MIT OR GPL-3.0-or-later

@@ -134,6 +134,12 @@ describe("역할 조합", () => {
     assert.equal(can(["view"], "screen.live"), false);
   });
 
+  it("라이선스 고지(/licenses)는 역할 없이 연다", () => {
+    assert.equal(canOpenPath([], "/licenses"), true);
+    assert.equal(canOpenPath(["view"], "/licenses"), true);
+    assert.equal(canOpenPath(["admin"], "/licenses/"), true);
+  });
+
   it("프레젠터(/presenter)는 진행 역할만 연다", () => {
     assert.equal(canOpenPath(["run"] satisfies Role[], "/presenter"), true);
     assert.equal(canOpenPath(["run"], "/presenter/"), true);

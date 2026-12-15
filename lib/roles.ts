@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-Eunhye-Proprietary
+// Copyright (c) 2026 은혜로운 예배
+
 export const ROLES = [
   {
     id: "view",
@@ -152,7 +155,14 @@ export function canOpenPath(roles: readonly Role[], pathname: string): boolean {
   let path = pathname.split("?")[0] || "/";
   if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
   // /remote 는 로그인한 교회 사용자면 역할과 무관하게 엽니다(조작 리모컨).
-  if (path === "/login" || path === "/setup" || path === "/denied" || path === "/receive" || path === "/remote") {
+  if (
+    path === "/login" ||
+    path === "/setup" ||
+    path === "/denied" ||
+    path === "/receive" ||
+    path === "/remote" ||
+    path === "/licenses"
+  ) {
     return true;
   }
   const rule = PATH_RULES.find((item) => item.test(path));

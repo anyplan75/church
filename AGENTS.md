@@ -32,6 +32,34 @@ npm run mobile:sync                                # iOS 리모컨
 - 화면 안내는 누를 동작만 짧게 씁니다.
 - 빌드 결과(`out/`, `.next/`, `desktop-dist/`, `EXE/`, `android/`)와 `.env*`, 서비스계정 JSON은 커밋하지 않습니다.
 
+## 전역 앱 보호 및 아키텍처 절대 규칙
+
+본 앱은 **정적보내기(`out/`)** + Electron + Capacitor가 같은 클라이언트 번들을 씁니다. 서버 전용 비밀을 이 경로에 두면 바로 노출됩니다. 자세한 배경은 `전체구조안내서.md` §5.0을 봅니다.
+
+1. **클라이언트/서버 분리**
+   - 정적·데스크톱·iOS 번들에는 Firebase **공개** 설정(`NEXT_PUBLIC_FIREBASE_*`)만 둡니다.
+   - 서비스계정·`FIREBASE_TOKEN`·지도 **비밀** 키(`MAPBOX_ACCESS_TOKEN` / `GOOGLE_MAPS_API_KEY` 등)는 서버 env·CI·스크립트에만 둡니다. `NEXT_PUBLIC_`로 올리지 않습니다.
+   - 서버 라우트(`app/api/*`)는 `NEXT_SERVER=1`일 때만 동작합니다. 정적보내기 빌드는 API 폴더를 치웁니다.
+2. **정적 배포물에 비밀 금지**
+   - `out/`·asar·Capacitor `public`에 `.env`·서비스계정·소스맵(`.map`)·서버 키가 남지 않게 합니다(`scripts/check-desktop-env.mjs`).
+3. **LAN 송출 인증**
+   - 본선은 포트 `18765` + **페어링 코드**. 같은 LAN이라도 코드 없이 붙지 않게 유지합니다. Firebase `outputDirect`에는 연결 메타만, 본문 `lines` 금지.
+4. **저작권 텍스트는 조작 PC 로컬만**
+   - 성경·가사 전문은 라이브러리 폴더에만 둡니다. Firebase·번들·서버·송출 PC로 자동 배포·스크래핑하지 않습니다.
+5. **역할·규칙은 함께**
+   - UI 게이트(`lib/roles.ts`)와 `firebase/church.rules.json`의 `roles/*`·플랫폼 인가를 같은 의미로 맞춥니다. 클라이언트만으로 쓰기를 막았다고 가정하지 않습니다.
+6. **난독화는 비밀 보호가 아님**
+   - JS 난독화는 선택·저위험일 때만. 비밀·저작권 텍스트 보호 수단으로 쓰지 않습니다. (현재 데스크톱 팩 기본 난독화는 도입하지 않음 — `작업인계.md` 참고.)
+
+### SPDX·저작권 헤더 정책
+
+- **신규·실질 수정**하는 `lib/`·`app/`·`desktop/`·`components/`·`scripts/` 소스에는 파일 맨 위에 짧은 헤더를 둡니다.
+  - `// SPDX-License-Identifier: LicenseRef-Eunhye-Proprietary` (앱 본선; 오픈소스 라이선스 파일로 배포하지 않음)
+  - `// Copyright (c) <연도> 은혜로운 예배`
+- 서드파티 고지는 루트 `NOTICE`, 설치본 `desktop/license.txt`, 앱 화면 `/licenses`를 따릅니다. jszip은 **MIT**로 사용합니다.
+- 전체 트리 일괄 소급은 필수가 아닙니다. 손대는 파일부터 점진 적용합니다.
+- 성경·가사 데이터 고지는 `lib/copyright.ts` / `components/copyright-notice.tsx`를 유지합니다.
+
 ## 작업 방식 (Cursor·Devin 공통)
 
 - 이 저장소는 Cursor와 Devin이 번갈아 작업합니다. 둘 다 이 파일 → `전체구조안내서.md` → `작업인계.md` → `작업일지.md` 맨 위 항목 순서로 읽고 시작합니다.
