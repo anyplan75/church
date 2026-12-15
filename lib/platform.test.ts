@@ -4,7 +4,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { churchPath } from "./firebase-db.ts";
-import { canAddChurch, canSeeChurch, isChurchId, makeChurchId, visibleChurchIds } from "./platform.ts";
+import {
+  canAddChurch,
+  canSeeChurch,
+  idTokenHasPlatformClaim,
+  isChurchId,
+  looksLikePlatformLogin,
+  makeChurchId,
+  visibleChurchIds,
+} from "./platform.ts";
 
 const bannedPasswordHash = "ef03c004170e044bca7ca88729a9bbe0cf47182d3a39d92cccc31da102981559";
 
@@ -46,6 +54,38 @@ describe("교회 범위", () => {
     assert.equal(isChurchId("cheil"), false);
     assert.equal(isChurchId("live-interpret"), false);
     assert.equal(isChurchId(makeChurchId()), true);
+  });
+
+  it("플랫폼 인가는 adminUid·claim을 이메일보다 앞에 둔다", () => {
+    assert.equal(
+      looksLikePlatformLogin({
+        accountId: "uid-a",
+        email: "other@example.com",
+        idToken: "x.e30.",
+        adminUid: "uid-a",
+      }),
+      true,
+    );
+    assert.equal(
+      looksLikePlatformLogin({
+        accountId: "uid-b",
+        email: "anyplan@me.com",
+        idToken: "x.e30.",
+        adminUid: "uid-a",
+      }),
+      false,
+    );
+    assert.equal(
+      looksLikePlatformLogin({
+        accountId: "uid-b",
+        email: "anyplan@me.com",
+        idToken: "x.e30.",
+        adminUid: null,
+      }),
+      true,
+    );
+    const payload = Buffer.from(JSON.stringify({ platformAdmin: true })).toString("base64url");
+    assert.equal(idTokenHasPlatformClaim(`hdr.${payload}.sig`), true);
   });
 });
 

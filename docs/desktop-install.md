@@ -85,6 +85,13 @@ open -n -a "/Applications/은혜로운 예배.app" --args --mode=output --displa
 
 라이브러리에서 연결한 성경·찬송가·찬양 폴더는 설치 폴더가 아니라 **userData**(사용자 데이터)에 절대 경로로 저장됩니다. 앱을 업데이트해도 Win/Mac 모두 같은 컴퓨터에서는 연결이 남습니다.
 
+로그인 세션은 Electron에서 **safeStorage**로 암호화해 `userData`에 둡니다. 웹·브라우저 폴백은 localStorage입니다.
+
+### 보안 빌드 회귀 메모 (P1)
+
+- `webPreferences.sandbox: true` — preload는 `contextBridge`/`ipcRenderer`만 사용. 확인: 라이브러리 폴더 선택, LAN 페어링 IPC, 세션 암호 저장/복원, 송출 두 줄.
+- Mac `hardenedRuntime: true` + `desktop/entitlements.mac.plist` — 지금 `identity: null`이라 로컬 팩은 서명·공증 없음. 공증·배포 서명 시 entitlements를 함께 쓰세요. `after-pack` Helper 이름 복구·`codesign --deep` 금지는 그대로입니다.
+
 ## 송출 컴퓨터 (크롬 폴백)
 
 1. 조작 쪽 **설정**에서 **크롬용 메인** 또는 **크롬용 오버레이** 링크를 엽니다.

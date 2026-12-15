@@ -1,3 +1,5 @@
+import { appCheckHeaders } from "./app-check";
+
 const BANNED = new Set(["live-interpret", "cheil", "jifc"]);
 
 /** 정적보내기에 심어진 RTDB URL 이 있는지(값은 노출하지 않음). */
@@ -50,9 +52,12 @@ async function request(relative: string, idToken: string, method: string, body?:
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DB_TIMEOUT_MS);
   try {
+    const checkHeaders = await appCheckHeaders();
+    const headers: Record<string, string> = { ...checkHeaders };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
     const response = await fetch(withAuthQuery(`${databaseUrl()}/${path}.json`, idToken), {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: Object.keys(headers).length ? headers : undefined,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });

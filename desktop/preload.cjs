@@ -22,6 +22,9 @@ contextBridge.exposeInMainWorld("eunhyeDesktop", {
   readLibraryTxt: (slot, fileName) => ipcRenderer.invoke("desktop:readLibraryTxt", slot, fileName),
   writeLibraryTxt: (slot, fileName, text) => ipcRenderer.invoke("desktop:writeLibraryTxt", slot, fileName, text),
   pickLibraryFolder: (slot) => ipcRenderer.invoke("desktop:pickLibraryFolder", slot),
+  secureGet: (key) => ipcRenderer.invoke("desktop:secureGet", key),
+  secureSet: (key, value) => ipcRenderer.invoke("desktop:secureSet", key, value),
+  secureRemove: (key) => ipcRenderer.invoke("desktop:secureRemove", key),
   onLines: (handler) => {
     const listen = (_event, payload) => handler(payload);
     ipcRenderer.on("desktop:lines", listen);

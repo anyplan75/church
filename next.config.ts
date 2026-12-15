@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
         ...(pages ? { basePath: "/church", assetPrefix: "/church" } : {}),
       }
     : {}),
+  // 프로덕션 번들에서 소스맵·콘솔 로그를 남기지 않는다(기본도 false이지만 명시).
+  productionBrowserSourceMaps: false,
+  compiler: {
+    removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error"] } : false,
+  },
   images: { unoptimized: true },
   serverExternalPackages: ["unpdf"],
   webpack: (config, { dev, isServer }) => {

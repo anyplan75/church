@@ -19,6 +19,7 @@ import {
   canSeeChurch,
   isChurchId,
   isPlatformEmail,
+  looksLikePlatformLogin,
   makeChurchId,
   rolesFromMap,
   rolesToMap,
@@ -26,6 +27,7 @@ import {
 } from "./platform";
 import { syncReminders } from "./reminders";
 import { ALL_ROLES, can, normalizeRoles, type Capability, type Role } from "./roles";
+import { clearSecureSessionRaw, readSecureSessionRaw, writeSecureSessionRaw } from "./secure-session";
 import { buildSeed } from "./seed";
 import type { ActivityEntry, Db } from "./types";
 
@@ -178,7 +180,7 @@ function armBootDeadline(generation: number) {
 async function load() {
   const generation = ++loadGeneration;
   forgetBrowserData();
-  session = readStoredSession();
+  session = await readStoredSession();
   armBootDeadline(generation);
   try {
     // 정적 빌드에 Firebase 공개 키가 없으면 fetch 전에 화면을 엽니다(빈 화면·무한 로딩 방지).
@@ -314,7 +316,8 @@ export function mutationUser(capability: Capability): { ok: true; user: CurrentU
 export async function loginWithPassword(email: string, password: string): Promise<CurrentUser | null> {
   const remote = await firebaseSignIn(email, password).catch(() => null);
   if (!remote) return null;
-  const next = sessionFromAuth(remote, isPlatformEmail(remote.email) ? "platform" : "church", null, []);
+  // kind는 adoptSession에서 adminUid/claim/이메일 부트스트랩으로 확정한다.
+  const next = sessionFromAuth(remote, "church", null, []);
   const adopted = await adoptSession(next).catch((reason: unknown) => {
     error = reason instanceof DatabasePermissionError ? "데이터베이스 권한이 없습니다." : "로그인하지 못했습니다.";
     return false;
@@ -621,19 +624,20 @@ function actorOf(value: Session | null): Actor | null {
 
 async function adoptSession(next: Session): Promise<boolean> {
   const authToken = next.idToken;
-  if (isPlatformEmail(next.email)) {
-    const adminUid = await dbGet<string>("platform/adminUid", authToken).catch((reason: unknown) => {
-      if (reason instanceof DatabasePermissionError) return "";
-      throw reason;
-    });
-    if (adminUid && adminUid !== next.accountId) return false;
-    if (!adminUid) {
+  const adminUid = await dbGet<string>("platform/adminUid", authToken).catch((reason: unknown) => {
+    if (reason instanceof DatabasePermissionError) return "";
+    throw reason;
+  });
+  const admin = typeof adminUid === "string" ? adminUid : "";
+  if (looksLikePlatformLogin({ accountId: next.accountId, email: next.email, idToken: authToken, adminUid: admin || null })) {
+    if (admin && admin !== next.accountId) return false;
+    if (!admin) {
       await dbSet("platform/adminUid", next.accountId, authToken).catch((reason: unknown) => {
         error = reason instanceof DatabasePermissionError ? "데이터베이스 권한이 없습니다." : "";
       });
     }
     session = { ...next, kind: "platform", roles: next.churchId ? ALL_ROLES : [], churchId: isChurchId(next.churchId || "") ? next.churchId : null };
-    persistSession();
+    void persistSession();
     churches = await loadChurchIndex(session.idToken);
     if (session.churchId) await loadChurch(session.churchId);
     return true;
@@ -646,7 +650,7 @@ async function adoptSession(next: Session): Promise<boolean> {
   const roles = rolesFromMap(remote?.roles);
   if (!remote || !isChurchId(churchId) || roles.length === 0) return false;
   session = { ...next, kind: "church", churchId, roles, email: remote.email || next.email };
-  persistSession();
+  void persistSession();
   churches = [];
   await loadChurch(churchId);
   if (db && session) updateDb((current) => {
@@ -878,7 +882,7 @@ export async function authToken(): Promise<string> {
 
 async function refreshShared(refreshToken: string): Promise<FirebaseSession | null> {
   const run = async () => {
-    const stored = readStoredSession();
+    const stored = await readStoredSession();
     const memory = session && session.idToken && session.expiresAt > Date.now() + 60_000 ? session : null;
     const storedFresh = stored && stored.idToken && stored.expiresAt > Date.now() + 60_000 ? stored : null;
     const fresh = memory || storedFresh;
@@ -958,7 +962,7 @@ function upsertAccount(account: LocalAccount) {
 }
 
 function persistSession() {
-  if (typeof localStorage === "undefined" || !session) return;
+  if (!session) return;
   const stored = {
     accountId: session.accountId,
     email: session.email,
@@ -968,13 +972,13 @@ function persistSession() {
     kind: session.kind,
     churchId: session.churchId,
   };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(stored));
+  void writeSecureSessionRaw(SESSION_KEY, JSON.stringify(stored));
 }
 
-function readStoredSession(): Session | null {
-  if (typeof localStorage === "undefined") return null;
+async function readStoredSession(): Promise<Session | null> {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SESSION_KEY) || "null") as Partial<Session> | null;
+    const raw = await readSecureSessionRaw(SESSION_KEY);
+    const parsed = JSON.parse(raw || "null") as Partial<Session> | null;
     if (!parsed?.refreshToken || !parsed.email || !parsed.accountId) return null;
     if (parsed.kind !== "platform" && parsed.kind !== "church") return null;
     return {
@@ -999,10 +1003,8 @@ function clearSession() {
   accounts = [];
   churches = [];
   files = new Map();
-  if (typeof localStorage !== "undefined") {
-    localStorage.removeItem(SESSION_KEY);
-    // church-output-host 와 church-this-computer 는 로그인과 따로 둡니다.
-  }
+  void clearSecureSessionRaw(SESSION_KEY);
+  // church-output-host 와 church-this-computer 는 로그인과 따로 둡니다.
   // 송출 큐·예배 기억 등 세션에 묶인 로컬 캐시만 지운다(순환 import 방지: 동적 로드).
   void import("./output-link")
     .then((mod) => {
